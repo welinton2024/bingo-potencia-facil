@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Bingo das Potências</title>
+
+<style>
+
+body{
+  font-family:Arial;
+  text-align:center;
+  background:#f4f6f8;
+  margin:0;
+}
+
+h1{
+  font-size:clamp(22px,4vw,42px);
+  margin-top:20px;
+}
+
+.container{
+  padding:10px;
+}
+
+.box{
+
+  margin:20px auto;
+
+  padding:clamp(20px,4vw,50px);
+
+  max-width:900px;
+
+  min-height:120px;
+
+  background:white;
+
+  border-radius:15px;
+
+  font-size:clamp(28px,6vw,64px);
+
+  font-weight:900;
+
+  box-shadow:0 0 15px rgba(0,0,0,0.15);
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  flex-wrap:wrap;
+}
+
+button{
+
+  padding:12px 18px;
+
+  margin:5px;
+
+  border:none;
+
+  border-radius:8px;
+
+  cursor:pointer;
+
+  font-size:clamp(14px,2.5vw,18px);
+
+  transition:0.2s;
+}
+
+button:hover{
+  transform:scale(1.03);
+}
+
+#sortearBtn{
+  background:#007BFF;
+  color:white;
+}
+
+#resetarBtn{
+  background:#dc3545;
+  color:white;
+}
+
+#mostrarBtn{
+  background:#28a745;
+  color:white;
+}
+
+select{
+  padding:10px;
+  border-radius:8px;
+  font-size:16px;
+}
+
+.sorteados{
+  margin-top:20px;
+  font-weight:bold;
+  word-wrap:break-word;
+  line-height:2;
+  font-size:clamp(14px,2.5vw,18px);
+}
+
+sup{
+  font-size:0.6em;
+}
+
+@media(max-width:600px){
+
+  .box{
+    font-size:clamp(24px,10vw,44px);
+    padding:25px 10px;
+  }
+
+  button{
+    width:90%;
+    display:block;
+    margin:8px auto;
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🎯 Bingo das Potências</h1>
+
+<div class="container">
+
+<h3>Nível</h3>
+
+<select id="nivel">
+
+  <option value="facil">Fácil</option>
+  <option value="medio">Médio</option>
+  <option value="dificil">Difícil</option>
+  <option value="hard">Hard</option>
+
+</select>
+
+<div class="box" id="operacao">
+  Clique em Sortear
+</div>
+
+<button id="sortearBtn">
+  Sortear
+</button>
+
+<button id="resetarBtn">
+  Resetar
+</button>
+
+<button id="mostrarBtn">
+  Resultados
+</button>
+
+<h3>Já sorteados:</h3>
+
+<div id="sorteados" class="sorteados"></div>
+
+</div>
+
+<script>
+
+// ==========================
+// VARIÁVEIS
+// ==========================
+
+let restantes = Array.from({length:75},(_,i)=>i+1);
+
+let sorteios = [];
+
+const opEl = document.getElementById("operacao");
+
+const sorteadosEl = document.getElementById("sorteados");
+
+// ==========================
+// CORES
+// ==========================
+
+function cor(op){
+
+  if(op.includes("+")) return "green";
+
+  if(op.includes("-")) return "red";
+
+  return "#6f42c1";
+}
+
+// ==========================
+// POTÊNCIA HTML
+// ==========================
+
+function potenciaHTML(base,expoente){
+
+  return `${base}<sup>${expoente}</sup>`;
+}
+
+// ==========================
+// FALAR
+// ==========================
+
+function falar(texto){
+
+  if(!("speechSynthesis" in window)) return;
+
+  let msg = new SpeechSynthesisUtterance(texto);
+
+  msg.lang = "pt-BR";
+
+  msg.rate = 0.9;
+
+  speechSynthesis.cancel();
+
+  setTimeout(()=>{
+
+    speechSynthesis.speak(msg);
+
+  },100);
+}
+
+// ==========================
+// EMBARALHAR
+// ==========================
+
+function embaralhar(array){
+
+  return array.sort(()=>Math.random()-0.5);
+}
+
+// ==========================
+// GERAR OPERAÇÕES
+// ==========================
+
+function gerarOperacao(resultado){
+
+  let ops=[];
+
+  let nivel=document.getElementById("nivel").value;
+
+  function add(html,texto){
+
+    let existe = ops.some(o=>o.texto===texto);
+
+    if(!existe){
+
+      ops.push({
+        html,
+        texto
+      });
+    }
+  }
+
+  let bases=[];
+  let expoentes=[];
+  let limite=10;
+
+  // ==========================
+  // NÍVEIS
+  // ==========================
+
+  // FÁCIL
+
+  if(nivel==="facil"){
+
+    bases=[2,3,4,5];
+
+    expoentes=[2,3];
+
+    limite=10;
+  }
+
+  // MÉDIO
+
+  else if(nivel==="medio"){
+
+    bases=[2,3,4,5,6,7,8];
+
+    expoentes=[2,3,4];
+
+    limite=15;
+  }
+
+  // DIFÍCIL
+
+  else if(nivel==="dificil"){
+
+    bases=[2,3,4,5,6,7,8,9,10];
+
+    expoentes=[2,3,4,5];
+
+    limite=25;
+  }
+
+  // HARD
+
+  else if(nivel==="hard"){
+
+    bases=[2,3,4,5,6,7,8,9,10,11,12];
+
+    expoentes=[2,3,4,5];
+
+    limite=40;
+  }
+
+  // ==========================
+  // COMBINAÇÕES
+  // ==========================
+
+  let combinacoes=[];
+
+  bases.forEach(base=>{
+
+    expoentes.forEach(exp=>{
+
+      combinacoes.push({
+        base,
+        exp
+      });
+
+    });
+
+  });
+
+  embaralhar(combinacoes);
+
+  // ==========================
+  // GERAR EXPRESSÕES
+  // ==========================
+
+  combinacoes.forEach(item=>{
+
+    let base=item.base;
+
+    let exp=item.exp;
+
+    let valor=Math.pow(base,exp);
+
+    // EXATO
+
+    if(valor===resultado){
+
+      add(
+        potenciaHTML(base,exp),
+        `${base} elevado a ${exp}`
+      );
+    }
+
+    // SOMA
+
+    let soma = resultado - valor;
+
+    if(soma>0 && soma<=limite){
+
+      add(
+        `${potenciaHTML(base,exp)} + ${soma}`,
+        `${base} elevado a ${exp} mais ${soma}`
+      );
+    }
+
+    // SUBTRAÇÃO
+
+    let sub = valor - resultado;
+
+    if(sub>0 && sub<=limite){
+
+      add(
+        `${potenciaHTML(base,exp)} - ${sub}`,
+        `${base} elevado a ${exp} menos ${sub}`
+      );
+    }
+
+  });
+
+  // ==========================
+  // GARANTE EXPRESSÃO
+  // ==========================
+
+  if(ops.length===0){
+
+    let base = bases[Math.floor(Math.random()*bases.length)];
+
+    let exp = expoentes[Math.floor(Math.random()*expoentes.length)];
+
+    let valor = Math.pow(base,exp);
+
+    let diferenca = resultado - valor;
+
+    if(diferenca >= 0){
+
+      add(
+        `${potenciaHTML(base,exp)} + ${diferenca}`,
+        `${base} elevado a ${exp} mais ${diferenca}`
+      );
+
+    }else{
+
+      diferenca = Math.abs(diferenca);
+
+      add(
+        `${potenciaHTML(base,exp)} - ${diferenca}`,
+        `${base} elevado a ${exp} menos ${diferenca}`
+      );
+    }
+  }
+
+  embaralhar(ops);
+
+  return ops.slice(0,25);
+}
+
+// ==========================
+// SORTEAR
+// ==========================
+
+document.getElementById("sortearBtn").addEventListener("click",()=>{
+
+  if(restantes.length===0){
+
+    opEl.textContent="Fim do Bingo!";
+
+    return;
+  }
+
+  let i = Math.floor(Math.random()*restantes.length);
+
+  let num = restantes.splice(i,1)[0];
+
+  let ops = gerarOperacao(num);
+
+  let expr = ops[Math.floor(Math.random()*ops.length)];
+
+  opEl.innerHTML = `
+    <span style="color:${cor(expr.html)}">
+      ${expr.html}
+    </span>
+  `;
+
+  falar(expr.texto);
+
+  sorteios.push({
+
+    html:expr.html,
+
+    texto:expr.texto,
+
+    resultado:num
+
+  });
+
+  localStorage.setItem(
+    "bingoResultados",
+    JSON.stringify(sorteios)
+  );
+
+  sorteadosEl.innerHTML = sorteios
+    .map(o=>`
+      <span style="color:${cor(o.html)}">
+        ${o.html}
+      </span>
+    `)
+    .join(" ⟡ ");
+
+});
+
+// ==========================
+// RESETAR
+// ==========================
+
+document.getElementById("resetarBtn").addEventListener("click",()=>{
+
+  restantes = Array.from({length:75},(_,i)=>i+1);
+
+  sorteios = [];
+
+  opEl.textContent = "Clique em Sortear";
+
+  sorteadosEl.innerHTML = "";
+
+  localStorage.removeItem("bingoResultados");
+
+});
+
+// ==========================
+// RESULTADOS
+// ==========================
+
+document.getElementById("mostrarBtn").addEventListener("click",()=>{
+
+  window.open("resultados.html","_blank");
+
+});
+
+</script>
+
+</body>
+</html>
